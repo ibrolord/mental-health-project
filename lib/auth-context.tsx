@@ -26,6 +26,7 @@ import {
   getAnonymousProfileDataConflictUserId,
   isAnonymousProfileDataConflict,
 } from '@/mobile/lib/anonymous-profile-switch';
+import { shouldDeferAnonymousSignIn } from './auth-guards';
 
 export type SocialAuthProvider = 'google' | 'apple';
 export type SocialAuthIntent = 'sign-in' | 'upgrade';
@@ -106,6 +107,7 @@ interface AuthContextType {
   loading: boolean;
   isAuthenticated: boolean;
   isAnonymous: boolean;
+  ensureSession: () => Promise<Session>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, next?: string) => Promise<void>;
   continueWithProvider: (
@@ -123,6 +125,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   isAuthenticated: false,
   isAnonymous: false,
+  ensureSession: async () => { throw new Error('AuthProvider not mounted'); },
   signIn: async () => {},
   signUp: async () => {},
   continueWithProvider: async () => {},
@@ -139,6 +142,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const initAuth = async () => {
       try {
+        const { data: current, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        
+        if (current.session) {
+          if (!active) return;
+          setUser(current.session.user);
+          setLoading(false);
+          void migrateLegacyData(current.session).catch((error) => {
+            console.error('Legacy data migration error:', error);
+          });
+          return;
+        }
+
+        if (shouldDeferAnonymousSignIn()) {
+          if (!active) return;
+          setLoading(false);
+          return;
+        }
+
         const session = await ensureAnonymousSession();
         if (!active) return;
 
@@ -166,6 +188,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session) {
         setLoading(false);
       } else {
+        if (shouldDeferAnonymousSignIn()) {
+          setLoading(false);
+          return;
+        }
+        
         setLoading(true);
         // Avoid calling another auth method from inside the auth callback lock.
         setTimeout(() => {
@@ -195,6 +222,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAuthenticated = !!user;
   const isAnonymous = user?.is_anonymous === true;
   const sessionId = null;
+
+  const ensureSession = async (): Promise<Session> => {
+    const { data: current, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (current.session) return current.session;
+
+    const session = await ensureAnonymousSession();
+    setUser(session.user);
+    setLoading(false);
+    void migrateLegacyData(session).catch((error) => {
+      console.error('Legacy data migration error:', error);
+    });
+    return session;
+  };
 
   const signIn = async (email: string, password: string) => {
     await assertAnonymousAccountIsEmpty();
@@ -321,6 +362,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isAuthenticated,
         isAnonymous,
+        ensureSession,
         signIn,
         signUp,
         continueWithProvider,

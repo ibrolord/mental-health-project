@@ -9,6 +9,7 @@ export const WEB_OPERATIONAL_EVENT_TYPES = [
   'notification_scheduling_failed',
   'notification_response_received',
   'notification_response_failed',
+  'landing_app_store_click',
 ] as const;
 
 export type WebOperationalEventType =
@@ -23,10 +24,18 @@ export async function recordOperationalEvent(
 
   try {
     const { supabase } = await import('@/lib/supabase/client');
-    await supabase.rpc('record_operational_event', {
-      p_event_type: eventType,
-      p_source: 'web',
-    });
+    
+    if (eventType === 'landing_app_store_click') {
+      await supabase.rpc('record_landing_operational_event', {
+        p_event_type: eventType,
+        p_source: 'web',
+      });
+    } else {
+      await supabase.rpc('record_operational_event', {
+        p_event_type: eventType,
+        p_source: 'web',
+      });
+    }
   } catch {
     // Observability is best-effort and must never interrupt recovery UI.
   }

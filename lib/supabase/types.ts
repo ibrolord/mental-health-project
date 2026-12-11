@@ -112,6 +112,7 @@ export type OperationalEventType =
   | 'render_error'
   | 'notification_permission_granted'
   | 'notification_permission_denied'
+  | 'landing_app_store_click'
   | 'notification_registration_succeeded'
   | 'notification_registration_failed'
   | 'notification_scheduling_succeeded'
@@ -1325,6 +1326,13 @@ export interface Database {
         };
       };
       record_operational_event: {
+        Args: {
+          p_event_type: OperationalEventType;
+          p_source: 'web' | 'ios';
+        };
+        Returns: undefined;
+      };
+      record_landing_operational_event: {
         Args: {
           p_event_type: OperationalEventType;
           p_source: 'web' | 'ios';
