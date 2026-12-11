@@ -3,13 +3,24 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowDown, ArrowUpRight, Check, Code2, HeartHandshake, LockKeyhole } from 'lucide-react';
 import { SupportExplorer } from '@/components/launch/support-explorer';
-import { APP_SCREENS, APP_SCREEN_SIZE, LANDING_EVIDENCE, SOURCE_REPOSITORY, TRUSTED_RESOURCES, APP_STORE_URL } from '@/lib/landing-content';
-import { AppStoreBadge, GetAppLink } from '@/components/app-store-badge';
+import { APP_SCREENS, APP_SCREEN_SIZE, APP_STORE_BADGE, APP_STORE_URL, LANDING_EVIDENCE, SOURCE_REPOSITORY, TRUSTED_RESOURCES } from '@/lib/landing-content';
 import styles from './landing.module.css';
 
 export const metadata: Metadata = {
   description: 'A free iPhone app for burnout and everyday mental health. Check in, write one line, pick one small step. Open source (AGPL-3.0) and not for profit. No ads, and your data is never sold.',
 };
+
+function AppStoreBadge({ size = 'large' }: { size?: 'large' | 'small' }) {
+  const height = size === 'large' ? 52 : 44;
+  const width = size === 'large' ? 156 : 132;
+  return (
+    <a href={APP_STORE_URL} className={styles.badgeLink}>
+      {/* Apple's official badge artwork, shown unmodified as their marketing guidelines require. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={APP_STORE_BADGE.src} alt="Download on the App Store" width={width} height={height} className={styles.badge} />
+    </a>
+  );
+}
 
 export default function Home() {
   return (
@@ -23,7 +34,7 @@ export default function Home() {
           <a href="#our-mission" className={styles.desktopLink}>Our mission</a>
           <a href="#your-toolkit" className={styles.desktopLink}>Your toolkit</a>
           <Link href="/auth/login">Sign in</Link>
-          <GetAppLink />
+          <a href={APP_STORE_URL} className={styles.navCta}>Get the app <ArrowUpRight size={16} aria-hidden="true" /></a>
         </nav>
       </header>
       <section id="main-content" className={`${styles.wrap} ${styles.hero}`}>

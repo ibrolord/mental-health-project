@@ -17,7 +17,8 @@ const css = readFileSync(resolve(root, 'app/landing.module.css'), 'utf8');
 describe('landing page: iPhone app hero', () => {
   it('links the official App Store badge to the MHtoolkit listing', () => {
     expect(APP_STORE_URL).toBe('https://apps.apple.com/ca/app/mhtoolkit/id6760159800');
-    expect(home).toContain('AppStoreBadge');
+    expect(home).toContain('<a href={APP_STORE_URL} className={styles.badgeLink}>');
+    expect(home).toContain('alt="Download on the App Store"');
     expect(APP_STORE_BADGE.src).toBe('/badges/download-on-the-app-store.svg');
   });
 
@@ -25,12 +26,10 @@ describe('landing page: iPhone app hero', () => {
     const svg = readFileSync(resolve(root, 'public', APP_STORE_BADGE.src.slice(1)), 'utf8');
     expect(svg.trimStart().startsWith('<svg')).toBe(true);
     expect(svg).toContain('viewBox="0 0 119.66407 40"');
-    const component = readFileSync(resolve(root, 'components/app-store-badge.tsx'), 'utf8');
-    const match = component.match(/const height = size === 'large' \? (\d+) : (\d+);/);
+    const match = home.match(/const height = size === 'large' \? (\d+) : (\d+);/);
     expect(match).not.toBeNull();
     for (const h of [Number(match![1]), Number(match![2])]) expect(h).toBeGreaterThanOrEqual(40);
-    expect(component).toContain('width={width}');
-    expect(component).toContain('height={height}');
+    expect(home).toContain('width={width} height={height}');
     // CSS must not override the HTML size (e.g. width:auto would drop it back to the intrinsic 40px).
     const badgeRule = css.match(/\n\.badge \{([^}]*)\}/);
     expect(badgeRule).not.toBeNull();
