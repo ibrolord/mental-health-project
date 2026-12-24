@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { Navigation } from "@/components/navigation";
 import { AppShell } from "@/components/app-shell";
+import { Analytics } from "@vercel/analytics/react";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { AiConsentProvider } from "@/components/ai-consent-provider";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -75,6 +76,7 @@ export default function RootLayout({
             </AiConsentProvider>
           </I18nProvider>
         </AuthProvider>
+        <Analytics />
       </body>
     </html>
   );

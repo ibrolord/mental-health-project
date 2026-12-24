@@ -112,6 +112,10 @@ export default function PrivacyPolicyPage() {
               include moods, assessments, AI chat, goals, or reflections.
             </li>
             <li>
+              <strong>Page view analytics:</strong> The website uses Vercel Web
+              Analytics for aggregate, cookie-free page-view stats.
+            </li>
+            <li>
               <strong>Campaign attribution:</strong> After your first saved
               check-in, we may store allowlisted labels already saved on the
               device from an MHtoolkit link, such as source, medium, campaign,
