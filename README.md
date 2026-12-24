@@ -149,7 +149,8 @@ users, and aggregate acquisition attribution is keyed only by `user_id`.
 - **Row Level Security**: All data isolated by user/session
 - **Data migration**: Seamless transition from anonymous to authenticated
 - **Export & Delete**: One-click data export (JSON) and deletion
-- **No page analytics**: The website does not load analytics or read campaign
+- **Page analytics**: The website uses Vercel Web Analytics for aggregate,
+  cookie-free page-view stats. The website does not read campaign
   URL parameters. Allowlisted campaign labels, when already stored on device,
   may be saved with a first check-in; no advertising IDs, referrer URLs, or
   mental-health content are included
