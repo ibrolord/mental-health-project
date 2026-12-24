@@ -112,15 +112,13 @@ export default function PrivacyPolicyPage() {
               include moods, assessments, AI chat, goals, or reflections.
             </li>
             <li>
-              <strong>Anonymous page view analytics:</strong> Collected via
-              Vercel Analytics (no cookies, no personal identifiers).
-            </li>
-            <li>
               <strong>Campaign attribution:</strong> After your first saved
-              check-in, we may store allowlisted labels from an MHtoolkit link,
-              such as source, medium, campaign, content variant, and platform.
-              We do not store the referring URL, advertising identifiers, your
-              mood value, notes, assessments, or AI content with these labels.
+              check-in, we may store allowlisted labels already saved on the
+              device from an MHtoolkit link, such as source, medium, campaign,
+              content variant, and platform. The website does not read campaign
+              URL parameters. We do not store the referring URL, advertising
+              identifiers, your mood value, notes, assessments, or AI content
+              with these labels.
             </li>
             <li>
               <strong>Operational events:</strong> For authenticated web and iOS

@@ -21,11 +21,15 @@ export function isPublicMarketingRoute(pathname: string): boolean {
   return publicRoutes.includes(pathname);
 }
 
-export function shouldDeferAnonymousSignIn(): boolean {
-  if (typeof window === 'undefined') return false;
-  
+export function shouldDeferAnonymousSignIn(pathname?: string | null): boolean {
+  if (typeof window === 'undefined' && pathname == null) return false;
+
   if (isBot()) return true;
-  
-  const pathname = window.location.pathname;
-  return isPublicMarketingRoute(pathname);
+
+  const path =
+    pathname ??
+    (typeof window === 'undefined' ? null : window.location.pathname);
+  if (!path) return false;
+
+  return isPublicMarketingRoute(path);
 }
