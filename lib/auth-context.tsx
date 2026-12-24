@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { supabase } from './supabase/client';
 import { clearLegacySession, ensureAnonymousSession, getSessionId } from './session';
 import type { User } from '@supabase/supabase-js';
@@ -26,6 +27,7 @@ import {
   getAnonymousProfileDataConflictUserId,
   isAnonymousProfileDataConflict,
 } from '@/mobile/lib/anonymous-profile-switch';
+import { shouldDeferAnonymousSignIn } from './auth-guards';
 
 export type SocialAuthProvider = 'google' | 'apple';
 export type SocialAuthIntent = 'sign-in' | 'upgrade';
@@ -106,6 +108,7 @@ interface AuthContextType {
   loading: boolean;
   isAuthenticated: boolean;
   isAnonymous: boolean;
+  ensureSession: () => Promise<Session>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, next?: string) => Promise<void>;
   continueWithProvider: (
@@ -123,6 +126,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   isAuthenticated: false,
   isAnonymous: false,
+  ensureSession: async () => { throw new Error('AuthProvider not mounted'); },
   signIn: async () => {},
   signUp: async () => {},
   continueWithProvider: async () => {},
@@ -131,14 +135,60 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const ensureSession = useCallback(async (): Promise<Session> => {
+    const { data: current, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (current.session) {
+      setUser(current.session.user);
+      setLoading(false);
+      return current.session;
+    }
+
+    setLoading(true);
+    try {
+      const session = await ensureAnonymousSession();
+      setUser(session.user);
+      setLoading(false);
+      void migrateLegacyData(session).catch((error) => {
+        console.error('Legacy data migration error:', error);
+      });
+      return session;
+    } catch (error) {
+      setLoading(false);
+      throw error;
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
 
     const initAuth = async () => {
       try {
+        const { data: current, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        
+        if (current.session) {
+          if (!active) return;
+          setUser(current.session.user);
+          setLoading(false);
+          void migrateLegacyData(current.session).catch((error) => {
+            console.error('Legacy data migration error:', error);
+          });
+          return;
+        }
+
+        if (shouldDeferAnonymousSignIn(pathnameRef.current)) {
+          if (!active) return;
+          setLoading(false);
+          return;
+        }
+
         const session = await ensureAnonymousSession();
         if (!active) return;
 
@@ -166,6 +216,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session) {
         setLoading(false);
       } else {
+        if (shouldDeferAnonymousSignIn(pathnameRef.current)) {
+          setLoading(false);
+          return;
+        }
+        
         setLoading(true);
         // Avoid calling another auth method from inside the auth callback lock.
         setTimeout(() => {
@@ -190,7 +245,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
+    // Initialise once. Client-side route changes are handled below so a visitor
+    // who lands on a marketing page still receives a session after entering the app.
   }, []);
+
+  useEffect(() => {
+    if (user) return;
+    if (shouldDeferAnonymousSignIn(pathname)) return;
+
+    let cancelled = false;
+    void ensureSession().catch((error) => {
+      console.error('Anonymous sign-in error:', error);
+      if (!cancelled) setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, user, ensureSession]);
 
   const isAuthenticated = !!user;
   const isAnonymous = user?.is_anonymous === true;
@@ -321,6 +393,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isAuthenticated,
         isAnonymous,
+        ensureSession,
         signIn,
         signUp,
         continueWithProvider,

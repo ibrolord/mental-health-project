@@ -2,8 +2,6 @@
 
 import {
   ACQUISITION_STORAGE_KEY,
-  campaignFromSearchParams,
-  isCampaignLink,
   parseStoredCampaign,
   type CampaignAttribution,
 } from './acquisition-taxonomy';
@@ -16,23 +14,6 @@ const DIRECT_ATTRIBUTION: CampaignAttribution = {
   campaign: 'seven_day_check_in',
   content: 'unspecified',
 };
-
-export function captureCampaignFromLocation(search: string): void {
-  if (typeof window === 'undefined') return;
-
-  const searchParams = new URLSearchParams(search);
-  if (!isCampaignLink(searchParams)) return;
-
-  try {
-    if (window.localStorage.getItem(ACQUISITION_STORAGE_KEY)) return;
-    window.localStorage.setItem(
-      ACQUISITION_STORAGE_KEY,
-      JSON.stringify(campaignFromSearchParams(searchParams))
-    );
-  } catch {
-    // Storage can be unavailable in hardened browser modes. Activation still works.
-  }
-}
 
 function readAttribution(): CampaignAttribution {
   if (typeof window === 'undefined') return DIRECT_ATTRIBUTION;

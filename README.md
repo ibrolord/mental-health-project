@@ -149,9 +149,10 @@ users, and aggregate acquisition attribution is keyed only by `user_id`.
 - **Row Level Security**: All data isolated by user/session
 - **Data migration**: Seamless transition from anonymous to authenticated
 - **Export & Delete**: One-click data export (JSON) and deletion
-- **Privacy-preserving measurement**: Anonymous page analytics and allowlisted
-  campaign labels support aggregate activation reporting; no advertising IDs,
-  referrer URLs, or mental-health content are included
+- **No page analytics**: The website does not load analytics or read campaign
+  URL parameters. Allowlisted campaign labels, when already stored on device,
+  may be saved with a first check-in; no advertising IDs, referrer URLs, or
+  mental-health content are included
 - **Encryption**: Sent over HTTPS and stored in Supabase, which encrypts data in transit and at rest. This is not end-to-end encryption.
 - **User-controlled data**: Complete export and permanent deletion controls
 
